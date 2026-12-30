@@ -1,3 +1,5 @@
+import { mountIntake } from './admin-intake.js';
+import { API_BASE } from './config.js';
 import { defaultGift } from "./data.js";
 import { PUBLIC_APP_URL, apiRequest } from "./config.js";
 
@@ -13,6 +15,8 @@ let deleteTargetId = "";
 const TOKEN_KEY = "crush-note:admin-token";
 let adminToken = sessionStorage.getItem(TOKEN_KEY) || "";
 let allProjects = [];
+let intakePanel = null;
+const intakeRequest = (path, options = {}) => apiRequest(path, { ...options, headers: headers(options.body ? {"content-type":"application/json"} : {}), ...(options.body ? {body:JSON.stringify(options.body)} : {}) });
 let activeFilter = "all";
 let createdStudioUrl = "";
 
@@ -138,6 +142,8 @@ async function loadDashboard() {
     dashboard.hidden = false;
     allProjects = result.projects || [];
     renderProjects();
+    if (intakePanel) await intakePanel.refresh();
+    else intakePanel = await mountIntake({host:dashboard,request:intakeRequest,apiBase:API_BASE,notify,openStudio:async id=>{const tab=window.open("about:blank","_blank");try{const url=await makeStudioUrl(id);if(tab){tab.opener=null;tab.location.href=url;}}catch(e){tab?.close();throw e;}}});
   } catch (error) {
     loginError.textContent = error.message;
   }

@@ -1,3 +1,4 @@
+import { mountStudioIntake } from './studio-intake.js';
 import { defaultGift, loadGift } from './data.js';
 import { presets } from './presets.js';
 import { giftThemes } from './themes.js';
@@ -29,6 +30,10 @@ let remoteProjectError = '';
 let remoteProjectReady = !remoteProjectId;
 let giftPublished = false;
 let shareVersion = '';
+let remoteIntake = false;
+let remoteDraftHash = '';
+let remoteConflict = false;
+let lastIntakeSaveAt = 0;
 
 function showStudioAccessError(message) {
   document.body.dataset.studioAuth = 'invalid';
@@ -53,11 +58,13 @@ if (remoteProjectId) {
       headers: { 'X-Studio-Token': studioToken },
     });
     project = result.project;
+    remoteIntake = !!result.intakeEnabled;
+    remoteDraftHash = result.draftHash || '';
     giftPublished = result.status === 'published';
     shareVersion = giftPublished ? Date.now().toString(36) : '';
     remoteProjectReady = true;
     document.body.dataset.studioAuth = 'ready';
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+    persistPreviewSnapshot();
   } catch (error) {
     remoteProjectError = error.message || 'Project tidak dapat dimuat dari Worker.';
     showStudioAccessError(remoteProjectError);
@@ -367,6 +374,28 @@ function announce(message) {
   toast.timer = setTimeout(() => toast.classList.remove('is-visible'), 2200);
 }
 
+async function saveRemoteSnapshot(snapshot) {
+  if (remoteIntake && remoteConflict) throw new Error('Draft berubah. Muat ulang Studio sebelum menyimpan.');
+  try {
+    if(remoteIntake){const wait=1100-(Date.now()-lastIntakeSaveAt);if(wait>0)await new Promise(resolve=>setTimeout(resolve,wait));}
+    const result = await apiRequest('/api/studio/projects/' + encodeURIComponent(remoteProjectId), {
+      method:'PUT', headers:{'X-Studio-Token':studioToken,'content-type':'application/json'},
+      body:JSON.stringify({project:snapshot,...(remoteIntake?{baseHash:remoteDraftHash}:{})}),
+    });
+    if(remoteIntake){remoteDraftHash=result.draftHash;lastIntakeSaveAt=Date.now();}
+    return result;
+  } catch(error) {
+    if(remoteIntake && /Draft berubah/.test(error.message)) {
+      remoteConflict=true;
+      if(!document.querySelector('#intake-reload')) { const reload=document.createElement('button');reload.id='intake-reload';reload.type='button';reload.textContent='Draft berubah · muat ulang';reload.addEventListener('click',()=>{if(confirm('Muat versi terbaru? Salinan tulisan tab ini masih ada di perangkat; pastikan sudah dicatat sebelum memuat ulang.'))location.reload();});saveState.after(reload); }
+    }
+    throw error;
+  }
+}
+async function flushIntakeChanges() {
+ clearTimeout(saveTimer);await remoteSaveQueue.catch(()=>{});await saveRemoteSnapshot(structuredClone(project));
+}
+
 function persist({ refresh = true } = {}) {
   if (giftPublished) {
     giftPublished = false;
@@ -379,14 +408,10 @@ function persist({ refresh = true } = {}) {
   saveTimer = setTimeout(async () => {
     try {
       if (remoteProjectId && !remoteProjectReady) throw new Error(remoteProjectError || 'Project Worker belum siap.');
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+      persistPreviewSnapshot();
       if (remoteProjectId) {
         const snapshot = JSON.stringify(project);
-        remoteSaveQueue = remoteSaveQueue.then(() => apiRequest('/api/studio/projects/' + encodeURIComponent(remoteProjectId), {
-          method: 'PUT',
-          headers: { 'X-Studio-Token': studioToken, 'content-type': 'application/json' },
-          body: JSON.stringify({ project: JSON.parse(snapshot) }),
-        }));
+        remoteSaveQueue = remoteSaveQueue.catch(() => {}).then(() => saveRemoteSnapshot(JSON.parse(snapshot)));
         await remoteSaveQueue;
       }
       saveState.textContent = ui().saved;
@@ -400,17 +425,22 @@ function persist({ refresh = true } = {}) {
   }, 420);
 }
 
+function persistPreviewSnapshot() {
+  localStorage.setItem(remoteIntake ? 'confession:studio-preview:'+remoteProjectId : STORAGE_KEY, JSON.stringify(project));
+}
+function previewDocument() { return remoteIntake ? '/studio-preview.html' : '/'; }
+function previewScope() { return remoteIntake ? '&intake='+encodeURIComponent(remoteProjectId) : ''; }
 function refreshPreview() {
-  previewFrame.src = `/?preview=1&section=${currentPreview}&studio=${Date.now()}`;
+  previewFrame.src = `${previewDocument()}?preview=1&section=${currentPreview}&studio=${Date.now()}${previewScope()}`;
   if (currentStep === panels.length - 1) refreshFinalPreview();
 }
 
 function refreshFinalPreview() {
   const frame = document.querySelector('#final-gift-preview');
   if (!frame) return;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+  persistPreviewSnapshot();
   const params = new URLSearchParams({ preview: '1', studio: String(Date.now()) });
-  frame.src = `/?${params.toString()}`;
+  frame.src = `${previewDocument()}?${params.toString()}${previewScope()}`;
 }
 
 function showStep(index) {
@@ -772,7 +802,7 @@ steps.forEach((step) => step.addEventListener('click', () => showStep(Number(ste
 document.querySelector('#previous-step').addEventListener('click', () => showStep(currentStep - 1));
 document.querySelector('#next-step').addEventListener('click', () => showStep(currentStep + 1));
 document.querySelector('#finish-gift').addEventListener('click', async (event) => {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(project));
+  persistPreviewSnapshot();
   if (!remoteProjectId) {
     window.open('/?preview=1', '_blank', 'noopener');
     return;
@@ -785,14 +815,11 @@ document.querySelector('#finish-gift').addEventListener('click', async (event) =
   try {
     clearTimeout(saveTimer);
     await remoteSaveQueue;
-    await apiRequest('/api/studio/projects/' + encodeURIComponent(remoteProjectId), {
-      method: 'PUT',
-      headers: { 'X-Studio-Token': studioToken, 'content-type': 'application/json' },
-      body: JSON.stringify({ project }),
-    });
+    await saveRemoteSnapshot(project);
     const published = await apiRequest('/api/studio/projects/' + encodeURIComponent(remoteProjectId) + '/publish', {
       method: 'POST',
-      headers: { 'X-Studio-Token': studioToken },
+      headers: { 'X-Studio-Token': studioToken, ...(remoteIntake ? {'content-type':'application/json'} : {}) },
+      ...(remoteIntake ? {body:JSON.stringify({baseHash:remoteDraftHash})} : {}),
     });
     giftPublished = true;
     shareVersion = Date.now().toString(36);
@@ -813,6 +840,7 @@ document.querySelectorAll('[data-preview]').forEach((button) => button.addEventL
 
 window.addEventListener('storage', (event) => {
   if (event.key !== STORAGE_KEY) return;
+  if(remoteIntake)return;
   project = loadGift();
   hydrateFields();
   refreshPreview();
@@ -828,3 +856,8 @@ if (remoteProjectError) {
 loadPlaylist();
 setMusicMode(project.music.source === 'upload' ? 'upload' : 'library');
 showStep(0);
+
+if (remoteIntake && remoteProjectReady) {
+ const intakeRequest=(path,options={})=>apiRequest(path,{method:options.method||'GET',headers:{'X-Studio-Token':studioToken,...(options.body?{'content-type':'application/json'}:{})},...(options.body?{body:JSON.stringify(options.body)}:{})});
+ await mountStudioIntake({id:remoteProjectId,request:intakeRequest,beforeApply:flushIntakeChanges,onApplied:async()=>location.reload(),host:document.querySelector('.studio-header')});
+}

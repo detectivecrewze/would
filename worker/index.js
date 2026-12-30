@@ -1,3 +1,7 @@
+import { handleIntakeStudio } from './intake-studio.js';
+import { handleDfyIngest } from './intake-ingest.js';
+import { handleIntakeAdmin } from './intake-admin.js';
+import { handleForm } from './form.js';
 const JSON_HEADERS = { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" };
 const ID_PATTERN = /^[a-z0-9][a-z0-9-]{2,63}$/;
 const FILE_PATTERN = /^[a-z0-9][a-z0-9._-]{2,120}$/i;
@@ -10,7 +14,7 @@ function corsHeaders(request, env) {
   const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((item) => item.trim()).filter(Boolean);
   const headers = {
     "access-control-allow-methods": "GET,POST,PUT,DELETE,OPTIONS",
-    "access-control-allow-headers": "Content-Type,Authorization,X-Studio-Token,X-Filename",
+    "access-control-allow-headers": "Content-Type,Authorization,X-Studio-Token,X-Filename,X-Form-Token,X-Upload-Id",
     "access-control-max-age": "86400",
     vary: "Origin",
   };
@@ -125,10 +129,21 @@ async function handle(request, env) {
     });
   }
 
+  if (!env.INTAKE_INTERNAL_LEGACY) { const ingested = await handleDfyIngest(request, env, handle, corsHeaders(request, env)); if (ingested) return ingested; }
+  const intakeStudioResponse = await handleIntakeStudio(request, env, corsHeaders(request, env));
+  if (intakeStudioResponse) return intakeStudioResponse;
+  const intakeAdminResponse = await handleIntakeAdmin(request, env, corsHeaders(request, env));
+  if (intakeAdminResponse) return intakeAdminResponse;
+  const formResponse = await handleForm(request, env, corsHeaders(request, env));
+  if (formResponse) return formResponse;
+
   if (method === "POST" && pathname === "/api/integrations/orders") {
     const expected = String(env.CRUSH_NOTE_INGEST_SECRET || "");
+    const dokuExpected = String(env.DOKU_ORDER_INGEST_SECRET || "");
     const supplied = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
-    if (!expected || !equalSecret(supplied, expected)) return error(request, env, "Akses integrasi order tidak valid.", 401);
+    if (!expected || !supplied || (!equalSecret(supplied, expected) && (!dokuExpected || !equalSecret(supplied, dokuExpected)))) {
+      return error(request, env, "Akses integrasi order tidak valid.", 401);
+    }
     let body;
     try { body = await readJson(request, 16 * 1024); } catch (cause) { return error(request, env, cause.message || "JSON tidak valid."); }
     const orderId = String(body?.orderId || "").trim();

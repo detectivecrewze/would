@@ -1,6 +1,10 @@
 {
   "rewrites": [
     {
+      "source": "/form/:id",
+      "destination": "/form.html"
+    },
+    {
       "source": "/share/:id",
       "destination": "/api/share/:id"
     },
@@ -19,6 +23,42 @@
     {
       "source": "/studio/",
       "destination": "/studio.html"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/form/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/studio-preview.html",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "no-referrer"
+        },
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
     }
   ]
 }

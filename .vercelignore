@@ -1,0 +1,10 @@
+worker/
+tests/
+docs/
+.dev.vars*
+.prod-admin-token
+.wrangler/
+dev-server.mjs
+AGENTS.md
+PRD.md
+MUSIC_UPLOAD_HANDOFF.md
