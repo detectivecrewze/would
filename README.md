@@ -37,3 +37,9 @@ Existing local-only demo editing remains in localStorage. Admin-created Studio p
 
 Phase 3 now provides local admin project creation, Studio access, draft autosave, publish, public gift loading, and scoped R2 media uploads. Payment integration and storefront checkout remain a later phase.
 
+## Confession Terima Jadi — current release and manual-order extension
+
+The private paid-order form, admin intake queue, controlled Studio import and website checkout integration were released in `714a273`; see [release contract](docs/DFY_FORM_RELEASE.md). Earlier phase notes above are historical.
+
+The **Buat Pesanan Terima Jadi** button supports purchases through WhatsApp/manual transfer. It creates a blank linked form/Studio using customer name and WhatsApp, with a recoverable request ID. The administrator copies the form link; no payment, email or WhatsApp is sent automatically. Existing **Buat gift baru** and Self Edit stay unchanged. Local and remote sandbox checks passed; Aldo authorized the product Worker/frontend release. See [manual-order handoff](docs/DFY_MANUAL_ORDER.md) for the contract and deployment evidence location.
+

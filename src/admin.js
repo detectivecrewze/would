@@ -143,7 +143,7 @@ async function loadDashboard() {
     allProjects = result.projects || [];
     renderProjects();
     if (intakePanel) await intakePanel.refresh();
-    else intakePanel = await mountIntake({host:dashboard,request:intakeRequest,apiBase:API_BASE,notify,openStudio:async id=>{const tab=window.open("about:blank","_blank");try{const url=await makeStudioUrl(id);if(tab){tab.opener=null;tab.location.href=url;}}catch(e){tab?.close();throw e;}}});
+    else intakePanel = await mountIntake({host:dashboard,request:intakeRequest,apiBase:API_BASE,notify,onCreated:loadDashboard,openStudio:async id=>{const tab=window.open("about:blank","_blank");try{const url=await makeStudioUrl(id);if(tab){tab.opener=null;tab.location.href=url;}}catch(e){tab?.close();throw e;}}});
   } catch (error) {
     loginError.textContent = error.message;
   }

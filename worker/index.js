@@ -1,4 +1,5 @@
 import { handleIntakeStudio } from './intake-studio.js';
+import { handleManualIntake } from './intake-manual.js';
 import { handleDfyIngest } from './intake-ingest.js';
 import { handleIntakeAdmin } from './intake-admin.js';
 import { handleForm } from './form.js';
@@ -132,6 +133,8 @@ async function handle(request, env) {
   if (!env.INTAKE_INTERNAL_LEGACY) { const ingested = await handleDfyIngest(request, env, handle, corsHeaders(request, env)); if (ingested) return ingested; }
   const intakeStudioResponse = await handleIntakeStudio(request, env, corsHeaders(request, env));
   if (intakeStudioResponse) return intakeStudioResponse;
+  const manualIntakeResponse = await handleManualIntake(request, env, corsHeaders(request, env));
+  if (manualIntakeResponse) return manualIntakeResponse;
   const intakeAdminResponse = await handleIntakeAdmin(request, env, corsHeaders(request, env));
   if (intakeAdminResponse) return intakeAdminResponse;
   const formResponse = await handleForm(request, env, corsHeaders(request, env));
