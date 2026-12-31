@@ -6,7 +6,7 @@ export const TONES = ['casual', 'sweet', 'playful', 'romantic'];
 export const THEMES = ['classic', 'strawberry', 'matcha', 'blue'];
 export const LIMITS = { photo: 8 * 1024 * 1024, mp3: 25 * 1024 * 1024, text: 60000 };
 export function emptyAnswers() {
-  return { version: FORM_VERSION, interfaceLocale: 'id', contentLanguage: 'id', people: { sender: '', recipient: '', nickname: '', relationship: 'getting-close', whatsapp: '' }, intent: 'like', story: { beginning: '', reasons: ['', '', ''], ownText: '', brief: '', allowPolish: false }, letterMode: 'assist', tone: 'sweet', theme: 'classic', reusePhoto: true, music: { title: '', artist: '' }, ending: { question: '', yes: '', no: '', yesBody: '', noBody: '' }, deadline: '', notes: '' };
+  return { version: FORM_VERSION, interfaceLocale: 'id', contentLanguage: 'id', people: { sender: '', recipient: '', nickname: '', relationship: 'getting-close', whatsapp: '' }, intent: 'like', story: { beginning: '', reasons: ['', '', ''], ownText: '', brief: '', allowPolish: false }, letterMode: 'assist', tone: 'sweet', theme: 'classic', reusePhoto: false, music: { title: '', artist: '' }, ending: { question: '', yes: '', no: '', yesBody: '', noBody: '' }, deadline: '', notes: '' };
 }
 export function restoreAnswers(saved) {
   const a = emptyAnswers();

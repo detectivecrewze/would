@@ -34,7 +34,19 @@ export async function handleIntakeAdmin(request,env,cors={}){
  if(!intakeEnabled(request,env))return reply({error:'Endpoint tidak ditemukan.'},404);
  try{
   if(guardedDelete){await intakeAccess(request,env,guardedDelete[1],true);if(await kvGet(env,'form-access:'+guardedDelete[1]))throw new FormError(409,'intake_history','Pesanan ini memiliki riwayat bahan Terima Jadi. Gunakan status Selesai; penghapusan permanen membutuhkan alur khusus agar bahan tidak hilang.');return null;}
-  if(list){await intakeAccess(request,env,'',true);if(request.method!=='GET')throw new FormError(405,'invalid_method','Metode tidak didukung.');const url=new URL(request.url),cursor=url.searchParams.get('cursor')||undefined;const page=await env.CRUSH_NOTE_KV.list({prefix:'dfy-order:',limit:100,cursor});const orders=(await Promise.all(page.keys.map(k=>kvGet(env,k.name)))).filter(Boolean);orders.sort((a,b)=>(b.updatedAt||b.createdAt).localeCompare(a.updatedAt||a.createdAt));return reply({orders,cursor:page.list_complete?null:page.cursor});}
+  if(list){
+   await intakeAccess(request,env,'',true);if(request.method!=='GET')throw new FormError(405,'invalid_method','Metode tidak didukung.');
+   const url=new URL(request.url),cursor=url.searchParams.get('cursor')||undefined,page=await env.CRUSH_NOTE_KV.list({prefix:'dfy-order:',limit:100,cursor});
+   const orders=(await Promise.all(page.keys.map(k=>kvGet(env,k.name)))).filter(Boolean);
+   await Promise.all(orders.map(async order=>{
+    // Admin-only list summary; keep raw letters and contacts in the detail endpoint.
+    const submission=order.submissionRevision?await kvGet(env,'form-submission:'+order.projectId+':'+order.submissionRevision):null;
+    if(!submission)return;
+    const a=submission.answers,photos=Object.values(a.photos||{}).filter(Boolean),count=new Set(photos).size;
+    order.summary={sender:a.people.sender,recipient:a.people.recipient,submittedAt:submission.submittedAt,deadline:a.deadline,photoCount:count,photoPlacements:photos.length,photoLabel:!count?'Tanpa foto':count===1&&photos.length>1?`1 foto · dipakai di ${photos.length} bagian`:`${count} foto berbeda · ${photos.length}/4 bagian`,hasAudio:!!a.music.assetId};
+   }));
+   orders.sort((a,b)=>(b.updatedAt||b.createdAt).localeCompare(a.updatedAt||a.createdAt));return reply({orders,cursor:page.list_complete?null:page.cursor});
+  }
   const id=match[2],action=match[3]||'';if(!/^[a-z0-9][a-z0-9-]{2,63}$/.test(id))throw new FormError(404,'not_found','Pesanan tidak ditemukan.');
   await intakeAccess(request,env,id,!studio);const ctx=await getOrder(env,id);
   if(request.method==='GET'&&['','intake'].includes(action)){

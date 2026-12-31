@@ -11,6 +11,6 @@ export const PUBLIC_APP_URL = (() => {
 export async function apiRequest(path, options = {}) {
   const response = await fetch(API_BASE + path, options);
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(payload.error || ("Request failed (" + response.status + ")"));
+  if (!response.ok) { const error = new Error(payload.error || ("Request failed (" + response.status + ")")); error.status = response.status; error.code = payload.code; throw error; }
   return payload;
 }

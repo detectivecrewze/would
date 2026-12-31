@@ -1,23 +1,39 @@
-const labels={sender:'Nama pengirim',recipient:'Nama penerima',locale:'Bahasa gift',theme:'Tema','puzzle.photo':'Foto puzzle','cover.photo':'Foto sampul','memory.photo':'Foto awal cerita','memory.body':'Awal cerita','reasons.photo':'Foto alasan','reasons.items':'Alasan suka','letter.body':'Isi surat','question.title':'Pertanyaan akhir','question.yes':'Tombol iya','question.no':'Tombol tidak','question.yesBody':'Balasan iya','question.noBody':'Balasan tidak','music.url':'MP3','music.title':'Judul lagu','music.artist':'Penyanyi','music.coverUrl':'Cover musik','music.source':'Sumber musik'};
-export function el(tag,text,cls){const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;}
-export function button(text,fn){const b=el('button',text);b.type='button';b.addEventListener('click',fn);return b;}
-export function modal(title){
- if(!document.querySelector('link[data-intake-style]')){const css=el('link');css.rel='stylesheet';css.href='/src/intake.css';css.dataset.intakeStyle='true';document.head.append(css);}
- const dialog=el('dialog',undefined,'intake-dialog');dialog.setAttribute('aria-label',title);const head=el('header');head.append(el('h2',title),button('Tutup',()=>dialog.close()));const body=el('div',undefined,'intake-body');dialog.append(head,body);dialog.addEventListener('close',()=>dialog.remove());document.body.append(dialog);dialog.showModal();return{dialog,body};
+import { niceDate, applyMaterials } from './intake-view.js';
+import { giftThemes } from './themes.js';
+export function el(tag, text, cls) { const node = document.createElement(tag); if (text !== undefined) node.textContent = text; if (cls) node.className = cls; return node; }
+export function button(text, fn) { const b = el('button', text); b.type = 'button'; b.addEventListener('click', fn); return b; }
+export function modal(title) {
+  if (!document.querySelector('link[data-intake-style]')) { const css = el('link'); css.rel = 'stylesheet'; css.href = '/src/intake.css'; css.dataset.intakeStyle = 'true'; document.head.append(css); }
+  const dialog = el('dialog', undefined, 'intake-dialog'); dialog.setAttribute('aria-label', title);
+  const head = el('header'), heading = el('div'); heading.append(el('small', 'CONFESSION · MEJA CERITA', 'intake-eyebrow'), el('h2', title));
+  head.append(heading, button('Tutup', () => dialog.close())); const body = el('div', undefined, 'intake-body');
+  dialog.append(head, body); dialog.addEventListener('close', () => dialog.remove()); document.body.append(dialog); dialog.showModal(); return { dialog, body };
 }
-export function displayValue(value){return Array.isArray(value)?value.join('\n\n'):typeof value==='boolean'?(value?'Ya':'Tidak'):value===null||value===''||value===undefined?'Belum diisi':String(value);}
-export function showAnswers(container,answers){
- const names={people:'Tentang kalian',sender:'Pengirim',recipient:'Penerima',nickname:'Panggilan',relationship:'Hubungan',whatsapp:'WhatsApp',intent:'Tujuan',letterMode:'Mode tulisan',story:'Cerita',beginning:'Awal cerita',reasons:'Alasan suka',ownText:'Surat asli',brief:'Inti pesan',allowPolish:'Boleh dirapikan',tone:'Tone',theme:'Tema',contentLanguage:'Bahasa isi',interfaceLocale:'Bahasa form',ending:'Pertanyaan & balasan',question:'Pertanyaan',yes:'Tombol iya',no:'Tombol tidak',yesBody:'Balasan iya',noBody:'Balasan tidak',deadline:'Deadline (WIB)',notes:'Catatan customer',music:'Musik',title:'Judul',artist:'Penyanyi'};
- const walk=(value,target)=>{for(const[k,v]of Object.entries(value)){if(['version','photos','assetId','reusePhoto'].includes(k))continue;if(v&&typeof v==='object'&&!Array.isArray(v)){const section=el('section',undefined,'intake-card');section.append(el('h3',names[k]||k));walk(v,section);target.append(section);}else{const row=el('div',undefined,'intake-answer');row.append(el('b',names[k]||k),el('p',displayValue(v)));target.append(row);}}};walk(answers,container);
+export function displayValue(value) { return Array.isArray(value) ? value.filter(v => String(v).trim()).join('\n\n') : typeof value === 'boolean' ? (value ? 'Ya' : 'Tidak') : value == null || value === '' ? 'Belum diisi' : String(value); }
+const choices = {
+  relationship: { new: 'Baru kenal', friends: 'Teman', 'getting-close': 'Lagi dekat', partners: 'Sudah pasangan', other: 'Lainnya' },
+  intent: { like: 'Bilang suka', closer: 'Ajak lebih dekat', date: 'Ajak pacaran', custom: 'Ajakan sendiri' },
+  language: { id: 'Bahasa Indonesia', en: 'English', 'id-en': 'Indonesia + English' },
+  tone: { casual: 'Santai', sweet: 'Manis', playful: 'Playful', romantic: 'Romantis' },
+  theme: Object.fromEntries(Object.entries(giftThemes).map(([key, theme]) => [key, theme.name.id]))
+};
+export function showAnswers(container, a) {
+  const section = (title, rows) => {
+    const card = el('section', undefined, 'intake-answer-section'); card.append(el('h3', title));
+    const grid = el('dl', undefined, 'intake-answer-grid');
+    for (const [label, value, long = false] of rows) {
+      if (value == null || value === '' || (Array.isArray(value) && !value.some(v => v.trim()))) continue;
+      const row = el('div', undefined, 'intake-answer' + (long ? ' is-wide' : ''));
+      row.append(el('dt', label), el('dd', displayValue(value))); grid.append(row);
+    }
+    if (grid.childElementCount) { card.append(grid); container.append(card); }
+  };
+  const p = a.people || {}, s = a.story || {}, ending = a.ending || {};
+  section('01 · Tentang kalian', [['Dari', p.sender], ['Untuk', p.recipient], ['Panggilan', p.nickname], ['Hubungan', choices.relationship[p.relationship] || p.relationship], ['Tujuan', choices.intent[a.intent] || a.intent], ['Bahasa isi', choices.language[a.contentLanguage]], ['Tema', choices.theme[a.theme]], ['Gaya tulisan', choices.tone[a.tone]], ['WhatsApp', p.whatsapp]]);
+  section('02 · Isi hati', [['Cara menulis', a.letterMode === 'own' ? 'Tulisan sendiri' : 'Dibantu tim'], ...(a.letterMode === 'own' ? [['Boleh dirapikan', s.allowPolish ? 'Ya, tanpa mengubah maksud' : 'Pertahankan tulisan asli'], ['Surat customer', s.ownText, true]] : [['Inti pesan untuk tim', s.brief, true]]), ['Awal cerita', s.beginning, true], ['Hal yang disukai', s.reasons, true]]);
+  const other = a.letterMode === 'own' ? s.brief : s.ownText;
+  if (other?.trim()) { const details = el('details', undefined, 'intake-history'); details.append(el('summary', 'Tulisan lain yang tetap disimpan'), el('p', other, 'intake-original')); container.append(details); }
+  section('03 · Pertanyaan & balasan', [['Pertanyaan', ending.question || 'Mengikuti pilihan tujuan', true], ['Tombol iya', ending.yes || 'Gunakan saran tim'], ['Tombol tidak', ending.no || 'Gunakan saran tim'], ['Balasan iya', ending.yesBody, true], ['Balasan tidak', ending.noBody, true]]);
+  section('04 · Catatan pesanan', [['Deadline', a.deadline ? niceDate(a.deadline) : 'Tidak ada tanggal khusus'], ['Catatan customer', a.notes, true], ['Judul lagu', a.music?.title], ['Penyanyi', a.music?.artist]]);
 }
-export async function compareDialog({base,request,beforeApply=async()=>{},afterApply=async()=>{}}){
- await beforeApply();const c=await request(base+'/compare');const {dialog,body}=modal('Tinjau bahan sebelum diterapkan');
- body.append(el('p','Centang hanya bagian yang ingin diganti. Bagian lain dan gift yang sudah dipublikasikan tetap dipertahankan.'));
- if(c.warnings.length)body.append(el('p',c.warnings.map(w=>w==='letter_needs_writing'?'Surat perlu ditulis tim.':'Alasan suka perlu ditinjau.').join(' '),'intake-notice'));
- const controls=el('div',undefined,'intake-actions'),inputs=[];controls.append(button('Pilih semua perubahan',()=>inputs.forEach(i=>i.checked=!i.disabled)),button('Kosongkan pilihan',()=>inputs.forEach(i=>i.checked=false)));body.append(controls);
- for(const row of c.rows){if(row.same)continue;const card=el('section',undefined,'intake-diff'),label=el('label'),input=el('input');input.type='checkbox';input.dataset.applyPath=row.path;input.checked=!row.applied&&(row.before===''||row.before===undefined);inputs.push(input);label.append(input,el('strong',(labels[row.path]||row.path)+(row.applied?' · pernah diterapkan':'')));const columns=el('div',undefined,'intake-columns');for(const[text,value]of [['Draft Studio sekarang',row.before],['Bahan customer',row.after]]){const col=el('div');col.append(el('small',text),el('pre',displayValue(value)));columns.append(col);}card.append(label,columns);body.append(card);}
- if(!inputs.length)body.append(el('p','Semua bagian sudah sama. Tidak ada perubahan untuk diterapkan.'));
- const reapply=el('input');reapply.type='checkbox';const confirm=el('label',undefined,'intake-reapply');confirm.append(reapply,el('span','Saya sengaja menerapkan ulang bagian yang pernah dipakai (dapat mengganti edit manual).'));body.append(confirm);
- const error=el('p','', 'intake-error');error.setAttribute('role','status');body.append(error);
- let attempt=null;const apply=button('Terapkan bagian terpilih',async()=>{apply.disabled=true;try{const paths=inputs.filter(i=>i.checked).map(i=>i.dataset.applyPath);if(!paths.length)throw Error('Pilih minimal satu bagian.');const signature=JSON.stringify({paths,reapply:reapply.checked});if(!attempt||attempt.signature!==signature)attempt={signature,id:crypto.randomUUID()};await request(base+'/apply',{method:'POST',body:{revision:c.revision,draftHash:c.draftHash,paths,applyId:attempt.id,reapply:reapply.checked}});dialog.close();await afterApply();}catch(e){error.textContent=e.message;}finally{apply.disabled=false;}});apply.disabled=!inputs.length;body.append(apply);
-}
+export const compareDialog = applyMaterials;

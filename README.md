@@ -43,3 +43,9 @@ The private paid-order form, admin intake queue, controlled Studio import and we
 
 The **Buat Pesanan Terima Jadi** button supports purchases through WhatsApp/manual transfer. It creates a blank linked form/Studio using customer name and WhatsApp, with a recoverable request ID. The administrator copies the form link; no payment, email or WhatsApp is sent automatically. Existing **Buat gift baru** and Self Edit stay unchanged. Local and remote sandbox checks passed; Aldo authorized the product Worker/frontend release. See [manual-order handoff](docs/DFY_MANUAL_ORDER.md) for the contract and deployment evidence location.
 
+## Admin and photo form refresh
+
+The dashboard now groups done-for-you orders by names and status, with search, completed history and a separate Gift & Self Edit tab. Order details are the material review: **Terapkan bahan & buka Studio** applies eligible materials to the draft after one confirmation, without per-field checklists. Empty optional materials and previously applied fields preserve manual work; submission and apply never publish the gift. Revision/hash/idempotency guards remain unchanged.
+
+All four photo placements are visible in the customer form. New forms default to separate photos; existing saved reuse choices are preserved. Customers can explicitly reuse the puzzle photo across all four pages. See [current release contract](docs/DFY_FORM_RELEASE.md). Local verification: 59 automated tests and 50 browser checks; release evidence is kept in `Valentine-Platform/docs/confession-dfy/admin-refresh/`.
+

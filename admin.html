@@ -15,13 +15,16 @@
   <body>
     <main class="admin-shell">
       <header class="admin-header"><a class="admin-brand" href="/"><span>♡</span><b>Crush Note</b></a><small>MEJA EDITOR</small></header>
-      <section class="admin-intro"><span>INTERNAL DASHBOARD</span><h1>Semua cerita,<br/>satu tempat.</h1><p>Buat gift baru, lanjutkan edit, dan buka gift yang sudah dipublikasikan.</p></section>
+      <section class="admin-intro"><span>CONFESSION · MEJA EDITOR</span><h1>Tempat cerita kecil<br/>jadi sesuatu yang berarti.</h1><p>Semua bahan customer dan pekerjaan Studio, tertata di sini.</p></section>
       <section class="admin-login" id="login-panel">
         <label for="admin-token">Token admin</label>
         <div class="admin-login__row"><input id="admin-token" type="password" autocomplete="current-password" placeholder="Masukkan token admin Worker" /><button id="login-button" type="button">Masuk</button></div>
         <p id="login-error" role="status"></p>
       </section>
       <section id="dashboard" hidden>
+        <nav class="dashboard-nav" aria-label="Bagian dashboard"><button type="button" data-dashboard-view="intake" aria-pressed="true">Pesanan Terima Jadi</button><button type="button" data-dashboard-view="projects" aria-pressed="false">Gift & Self Edit</button></nav>
+        <section id="intake-dashboard"></section>
+        <section id="project-dashboard" hidden>
         <div class="dashboard-heading"><div><span>PROJECT</span><h2>Gift kamu</h2></div><button id="create-project" type="button">＋ Buat gift baru</button></div>
         <nav class="project-tabs" aria-label="Filter gift">
           <button type="button" data-project-filter="all" class="is-active">Semua</button>
@@ -30,6 +33,7 @@
         </nav>
         <div id="project-list" class="project-list" aria-live="polite"></div>
         <p class="admin-footnote">Draft tersimpan di KV. Foto dan musik tersimpan di R2 pada folder Crush Note.</p>
+        </section>
       </section>
       <dialog class="create-modal" id="create-modal">
         <form method="dialog" class="create-modal__card">

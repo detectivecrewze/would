@@ -143,7 +143,8 @@ async function loadDashboard() {
     allProjects = result.projects || [];
     renderProjects();
     if (intakePanel) await intakePanel.refresh();
-    else intakePanel = await mountIntake({host:dashboard,request:intakeRequest,apiBase:API_BASE,notify,onCreated:loadDashboard,openStudio:async id=>{const tab=window.open("about:blank","_blank");try{const url=await makeStudioUrl(id);if(tab){tab.opener=null;tab.location.href=url;}}catch(e){tab?.close();throw e;}}});
+    else intakePanel = await mountIntake({host:document.querySelector('#intake-dashboard'),request:intakeRequest,apiBase:API_BASE,notify,onCreated:loadDashboard,openStudio:async (id,{sameTab=false}={})=>{const tab=sameTab?null:window.open("about:blank","_blank");try{const url=await makeStudioUrl(id);if(sameTab)location.assign(url);else if(tab){tab.opener=null;tab.location.href=url;}else throw Error('Popup diblokir. Izinkan popup untuk membuka Studio.');}catch(e){tab?.close();throw e;}}});
+    if (!intakePanel) { document.querySelector('#intake-dashboard').textContent='Antrean belum dapat dimuat. Coba masuk kembali.'; document.querySelector('#project-dashboard').hidden=false; }
   } catch (error) {
     loginError.textContent = error.message;
   }
@@ -165,6 +166,11 @@ tokenInput.addEventListener("keydown", (event) => {
 });
 
 document.querySelector("#create-project").addEventListener("click", showCreateModal);
+document.querySelectorAll('[data-dashboard-view]').forEach(button => button.addEventListener('click', () => {
+  document.querySelector('#intake-dashboard').hidden = button.dataset.dashboardView !== 'intake';
+  document.querySelector('#project-dashboard').hidden = button.dataset.dashboardView !== 'projects';
+  document.querySelectorAll('[data-dashboard-view]').forEach(item => item.setAttribute('aria-pressed', String(item === button)));
+}));
 document.querySelector("#cancel-create").addEventListener("click", () => modal.close());
 document.querySelector("#close-create-modal").addEventListener("click", () => modal.close());
 modal.addEventListener("click", (event) => { if (event.target === modal) modal.close(); });

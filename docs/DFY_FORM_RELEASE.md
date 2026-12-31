@@ -1,6 +1,10 @@
 # Confession Terima Jadi — release contract
 
-New paid `confession-page_dfy` orders receive a private `/form/<projectId>#token=...` link. Self Edit and existing orders retain their previous contract. Customer submissions are immutable revisions; import into Studio requires explicit selection. Submission never overwrites the Studio draft or published gift.
+New paid `confession-page_dfy` orders receive a private `/form/<projectId>#token=...` link. Self Edit and existing orders retain their previous contract. Customer submissions are immutable revisions. Admin reviews materials in Order Details, then uses **Terapkan bahan & buka Studio** with one confirmation; there are no per-field checklists. Submission never overwrites the Studio draft or published gift.
+
+The simplified import selects changed, nonempty materials that have not already been applied in that revision. Empty optional fields and incomplete reason arrays do not clear existing manual work. Repeating import after manual polishing leaves previously applied fields alone. New MP3 uploads can replace their associated music metadata. The request still uses the current draft hash, revision, path whitelist and a stable applyId for retries. Conflict responses require a fresh review. Only the draft changes; publishing remains a separate Studio action.
+
+The form exposes four optional photo placements directly: puzzle, cover, memory and reasons. New forms default to distinct placements; saved legacy reuse choices remain intact. Replacing distinct placements with one reused photo requires confirmation. Upload size/type validation, storage keys, token purposes, gift renderer, Self Edit and the existing Studio library are unchanged.
 
 The Worker requires `ENVIRONMENT=production`, `DFY_FORM_ENABLED=true`, and the existing ADMIN/ingest secrets plus a dedicated stable `FORM_ACCESS_SECRET`. Keep the form secret stable: changing it invalidates existing form links. Preserve production KV/R2 bindings. Sandbox uses a separate KV namespace and its own secrets. Frontend and Worker must be released separately.
 
